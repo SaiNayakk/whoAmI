@@ -1,11 +1,54 @@
-function showSection(name) {
+const SITE_VERSION = 'v2.7.0';
+
+(function syncSiteVersion() {
+  document.querySelectorAll('.site-version').forEach(el => {
+    el.textContent = SITE_VERSION;
+  });
+})();
+
+function applySection(name) {
+  const target = name && document.getElementById(name);
+  if (!target || !target.classList.contains('section')) return false;
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-  document.getElementById(name).classList.add('active');
+  target.classList.add('active');
   document.querySelectorAll('.nav-link').forEach(l => {
-    l.classList.toggle('active', l.dataset.section === name);
+    const isCurrent = l.dataset.section === name;
+    l.classList.toggle('active', isCurrent);
+    if (isCurrent) l.setAttribute('aria-current', 'page');
+    else l.removeAttribute('aria-current');
   });
   window.scrollTo({ top: 0, behavior: 'instant' });
+  return true;
 }
+
+function showSection(name, options) {
+  if (!applySection(name)) return;
+  const updateHash = !options || options.updateHash !== false;
+  const targetHash = '#' + name;
+  if (updateHash && location.hash !== targetHash) {
+    history.pushState({ section: name }, '', targetHash);
+  }
+}
+
+document.addEventListener('click', e => {
+  const link = e.target.closest('.nav-link[data-section]');
+  if (!link) return;
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+  e.preventDefault();
+  showSection(link.dataset.section);
+});
+
+(function bindNavBrand() {
+  const brand = document.querySelector('.nav-name[data-section]');
+  if (!brand) return;
+  brand.addEventListener('click', () => showSection(brand.dataset.section));
+  brand.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      showSection(brand.dataset.section);
+    }
+  });
+})();
 
 // ── HIDDEN MEME SOUNDBOARD ──
 (function () {
@@ -35,8 +78,11 @@ function showSection(name) {
     return () => { a.currentTime = 0; a.play().catch(() => {}); };
   }
 
+  const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   // ── visual helpers ──
   function overlay(color, dur) {
+    if (prefersReducedMotion()) return;
     const el = document.createElement('div');
     el.style.cssText = `position:fixed;inset:0;background:${color};z-index:99990;pointer-events:none;opacity:1;transition:opacity ${dur}ms ease;`;
     document.body.appendChild(el);
@@ -44,6 +90,7 @@ function showSection(name) {
     setTimeout(() => el.remove(), dur + 100);
   }
   function shake(intensity, dur) {
+    if (prefersReducedMotion()) return;
     const start = Date.now();
     function step() {
       if (Date.now() - start >= dur) { document.body.style.transform = ''; return; }
@@ -54,18 +101,21 @@ function showSection(name) {
     setTimeout(() => { document.body.style.transform = ''; }, dur + 50);
   }
   function bodyFilter(filter, dur) {
+    if (prefersReducedMotion()) return;
     document.body.style.transition = `filter ${dur/2}ms ease`;
     document.body.style.filter = filter;
     setTimeout(() => { document.body.style.filter = ''; }, dur / 2);
     setTimeout(() => { document.body.style.transition = ''; }, dur);
   }
   function bodyTransform(transform, dur) {
+    if (prefersReducedMotion()) return;
     document.body.style.transition = `transform ${dur/2}ms ease`;
     document.body.style.transform = transform;
     setTimeout(() => { document.body.style.transform = ''; }, dur / 2);
     setTimeout(() => { document.body.style.transition = ''; }, dur);
   }
   function flashbangFx() {
+    if (prefersReducedMotion()) return;
     const el = document.createElement('div');
     el.style.cssText = 'position:fixed;inset:0;background:white;z-index:99995;pointer-events:none;opacity:1;transition:opacity 1.6s ease;';
     document.body.style.filter = 'blur(5px)';
@@ -75,6 +125,7 @@ function showSection(name) {
     setTimeout(() => { el.remove(); document.body.style.transition = ''; }, 1800);
   }
   function confetti() {
+    if (prefersReducedMotion()) return;
     const cols = ['#ff0','#0f0','#f0f','#0ff','#f60','#fff','#ffd700'];
     for (let i = 0; i < 40; i++) {
       const el = document.createElement('div');
@@ -84,6 +135,7 @@ function showSection(name) {
     }
   }
   function goldStars() {
+    if (prefersReducedMotion()) return;
     for (let i = 0; i < 24; i++) {
       const el = document.createElement('div');
       el.textContent = '★';
@@ -93,6 +145,7 @@ function showSection(name) {
     }
   }
   function popText(text, color) {
+    if (prefersReducedMotion()) return;
     const el = document.createElement('div');
     el.textContent = text;
     el.style.cssText = `position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);font-family:'IBM Plex Mono',monospace;font-size:3rem;font-weight:700;color:${color||'#fff'};z-index:99993;pointer-events:none;transition:transform .25s ease,opacity .25s ease;text-shadow:0 0 24px ${color||'rgba(255,255,255,.6)'};white-space:nowrap;`;
@@ -102,6 +155,7 @@ function showSection(name) {
     setTimeout(() => el.remove(), 1100);
   }
   function flicker() {
+    if (prefersReducedMotion()) return;
     const cols = ['rgba(255,0,0,.35)','rgba(0,255,0,.3)','rgba(0,100,255,.3)','rgba(255,255,0,.3)','rgba(255,0,255,.3)'];
     const el = document.createElement('div');
     el.style.cssText = 'position:fixed;inset:0;z-index:99990;pointer-events:none;';
@@ -353,7 +407,7 @@ function showSection(name) {
     msg.style.cssText = 'font-family:"IBM Plex Mono",monospace;font-size:0.82rem;color:#ede8dc;max-width:380px;text-align:center;line-height:1.9;';
     msg.innerHTML = '⚠️ some effects include <span style="color:#d4894a">flashing lights</span>, sudden bright whites, and intense screen shakes.<br><br>if you are photosensitive or prone to epileptic episodes, avoid <span style="color:#d4894a">flashbang</span> and <span style="color:#d4894a">xqc</span> modes.';
     const btn = document.createElement('button');
-    btn.style.cssText = 'margin-top:0.4rem;background:#d4894a;color:#111009;border:none;padding:0.5rem 1.5rem;font-family:"IBM Plex Mono",monospace;font-size:0.75rem;font-weight:500;cursor:none;';
+    btn.style.cssText = 'margin-top:0.4rem;background:#d4894a;color:#111009;border:none;padding:0.5rem 1.5rem;font-family:"IBM Plex Mono",monospace;font-size:0.75rem;font-weight:500;';
     btn.textContent = '→ got it';
     btn.onclick = () => { el.remove(); callback(); };
     el.appendChild(title); el.appendChild(msg); el.appendChild(btn);
@@ -665,7 +719,7 @@ function statusRender(states) {
 
   const renderTodo = todoModules.length ? `
     <div class="status-wip-section">
-      <span class="status-wip-icon">🚧</span>
+      <span class="status-wip-icon" aria-hidden="true">○</span>
       <span>work in progress</span>
     </div>
     ${todoModules.map(mod => `
@@ -728,18 +782,58 @@ setInterval(() => {
   if (sec && sec.classList.contains('active')) runStatusChecks();
 }, 60000);
 
-// terminal block cursor
+// terminal block cursor (desktop pointer only, disabled under reduced motion)
 (function () {
-  const cur = document.createElement('div');
-  cur.id = 'terminal-cursor';
-  document.body.appendChild(cur);
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let cur = null;
+  let touchActive = false;
+
+  function ensureCursor() {
+    if (cur) return cur;
+    cur = document.createElement('div');
+    cur.id = 'terminal-cursor';
+    cur.style.opacity = '0';
+    document.body.appendChild(cur);
+    return cur;
+  }
+
+  function syncCursor() {
+    const enabled = finePointer.matches && !reducedMotion.matches && !touchActive;
+    document.documentElement.classList.toggle('has-custom-cursor', enabled);
+    if (enabled) {
+      ensureCursor();
+    } else if (cur) {
+      cur.style.opacity = '0';
+    }
+  }
+
+  document.addEventListener('pointerdown', e => {
+    const isTouch = e.pointerType === 'touch';
+    if (isTouch !== touchActive) {
+      touchActive = isTouch;
+      syncCursor();
+    }
+  }, { passive: true });
 
   document.addEventListener('mousemove', e => {
-    cur.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+    if (touchActive) {
+      touchActive = false;
+      syncCursor();
+    }
+    if (!document.documentElement.classList.contains('has-custom-cursor')) return;
+    const el = ensureCursor();
+    el.style.opacity = '1';
+    el.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
   });
 
-  document.addEventListener('mouseleave', () => { cur.style.opacity = '0'; });
-  document.addEventListener('mouseenter', () => { cur.style.opacity = '1'; });
+  document.addEventListener('mouseleave', () => {
+    if (cur) cur.style.opacity = '0';
+  });
+
+  finePointer.addEventListener('change', syncCursor);
+  reducedMotion.addEventListener('change', syncCursor);
+  syncCursor();
 })();
 
 // ── PHONE VITALS ──
@@ -861,13 +955,19 @@ function phoneVitals() {
   refresh();
 })();
 
-// Deep links: saiworks.nncs.in/#server opens that section.
+// Deep links: saiworks.nncs.in/#server opens that section and keeps back/forward in sync.
 (function () {
   function fromHash() {
-    const id = location.hash.slice(1);
-    const el = id && document.getElementById(id);
-    if (el && el.classList.contains('section')) showSection(id);
+    const raw = location.hash.slice(1);
+    const id = raw || 'index';
+    const el = document.getElementById(id);
+    if (el && el.classList.contains('section')) {
+      applySection(id);
+    } else if (!raw) {
+      applySection('index');
+    }
   }
   window.addEventListener('hashchange', fromHash);
+  window.addEventListener('popstate', fromHash);
   fromHash();
 })();
