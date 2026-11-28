@@ -21,13 +21,31 @@ function applySection(name) {
   return true;
 }
 
+function transitionTo(fn) {
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reducedMotion && typeof document.startViewTransition === 'function') {
+    document.startViewTransition(fn);
+  } else {
+    fn();
+  }
+}
+
 function showSection(name, options) {
-  if (!applySection(name)) return;
+  const target = name && document.getElementById(name);
+  if (!target || !target.classList.contains('section')) return;
   const updateHash = !options || options.updateHash !== false;
   const targetHash = '#' + name;
-  if (updateHash && location.hash !== targetHash) {
-    history.pushState({ section: name }, '', targetHash);
+  const commit = () => {
+    if (!applySection(name)) return;
+    if (updateHash && location.hash !== targetHash) {
+      history.pushState({ section: name }, '', targetHash);
+    }
+  };
+  if (target.classList.contains('active')) {
+    commit();
+    return;
   }
+  transitionTo(commit);
 }
 
 document.addEventListener('click', e => {
@@ -957,17 +975,64 @@ function phoneVitals() {
 
 // Deep links: saiworks.nncs.in/#server opens that section and keeps back/forward in sync.
 (function () {
-  function fromHash() {
+  function fromHash(event) {
     const raw = location.hash.slice(1);
     const id = raw || 'index';
     const el = document.getElementById(id);
-    if (el && el.classList.contains('section')) {
-      applySection(id);
-    } else if (!raw) {
-      applySection('index');
+    const targetId = (el && el.classList.contains('section')) ? id : (!raw ? 'index' : null);
+    if (!targetId) return;
+    const targetEl = document.getElementById(targetId);
+    if (event && targetEl && !targetEl.classList.contains('active')) {
+      transitionTo(() => applySection(targetId));
+    } else {
+      applySection(targetId);
     }
   }
   window.addEventListener('hashchange', fromHash);
   window.addEventListener('popstate', fromHash);
   fromHash();
+})();
+
+// ── NAV MAGNET PULL (fine pointer, no reduced motion) ──
+(function () {
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const links = document.querySelectorAll('.nav-link');
+  if (!links.length) return;
+
+  const MAX_PULL = 5;
+  const STRENGTH = 0.25;
+  const offsets = new WeakMap();
+
+  function reset(el) {
+    offsets.delete(el);
+    el.style.transform = '';
+  }
+
+  function resetAll() {
+    links.forEach(reset);
+  }
+
+  links.forEach(link => {
+    link.addEventListener('mousemove', e => {
+      if (!finePointer.matches || reducedMotion.matches) return;
+      const cur = offsets.get(link) || { x: 0, y: 0 };
+      const r = link.getBoundingClientRect();
+      const cx = r.left + r.width / 2 - cur.x;
+      const cy = r.top + r.height / 2 - cur.y;
+      const tx = Math.max(-MAX_PULL, Math.min(MAX_PULL, (e.clientX - cx) * STRENGTH));
+      const ty = Math.max(-MAX_PULL, Math.min(MAX_PULL, (e.clientY - cy) * STRENGTH));
+      offsets.set(link, { x: tx, y: ty });
+      link.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0)`;
+    });
+
+    link.addEventListener('mouseleave', () => reset(link));
+    link.addEventListener('blur', () => reset(link));
+  });
+
+  document.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch') resetAll();
+  }, { passive: true });
+  finePointer.addEventListener('change', () => { if (!finePointer.matches) resetAll(); });
+  reducedMotion.addEventListener('change', () => { if (reducedMotion.matches) resetAll(); });
 })();
