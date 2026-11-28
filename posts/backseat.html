@@ -2,8 +2,20 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#111009" />
   <title>Backseat: how an old phone runs my apps — Sai</title>
+  <meta name="description" content="A supervisor, a tunnel and a careful deploy script turn an Android phone into a small, honest server." />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Backseat: how an old phone runs my apps — Sai" />
+  <meta property="og:description" content="A supervisor, a tunnel and a careful deploy script turn an Android phone into a small, honest server." />
+  <meta property="og:url" content="https://saiworks.nncs.in/posts/backseat.html" />
+  <meta property="og:image" content="https://saiworks.nncs.in/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Backseat: how an old phone runs my apps — Sai" />
+  <meta name="twitter:description" content="A supervisor, a tunnel and a careful deploy script turn an Android phone into a small, honest server." />
+  <meta name="twitter:image" content="https://saiworks.nncs.in/og-image.png" />
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;1,300;1,400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../style.css" />
@@ -156,15 +168,15 @@
 
   <div class="statusbar">
     <span class="status-dot"></span>
-    <span>online &nbsp;·&nbsp; bengaluru, india &nbsp;·&nbsp; v2.4.0</span>
+    <span>online &nbsp;·&nbsp; bengaluru, india<span class="site-version"></span></span>
   </div>
 
   <nav>
     <a href="../index.html" class="nav-name" style="text-decoration:none; color: inherit;">sai.</a>
     <div class="nav-links">
-      <a href="../index.html" class="nav-link">~/</a>
-      <a href="../index.html#changelog" onclick="window.location='../index.html'; setTimeout(()=>showSection&&showSection('changelog'),100)" class="nav-link">changelog</a>
-      <a href="../index.html" onclick="sessionStorage.setItem('section','log'); window.location='../index.html'" class="nav-link active">log</a>
+      <a href="../index.html#index" class="nav-link">~/</a>
+      <a href="../index.html#changelog" class="nav-link">changelog</a>
+      <a href="../index.html#log" class="nav-link active" aria-current="page">log</a>
     </div>
   </nav>
 

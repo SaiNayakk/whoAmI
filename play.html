@@ -2,8 +2,20 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#111009" />
   <title>play — sai</title>
+  <meta name="description" content="Play Snake and submit your score to Sai's guestbook leaderboard." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="play — sai" />
+  <meta property="og:description" content="Play Snake and submit your score to Sai's guestbook leaderboard." />
+  <meta property="og:url" content="https://saiworks.nncs.in/play.html" />
+  <meta property="og:image" content="https://saiworks.nncs.in/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="play — sai" />
+  <meta name="twitter:description" content="Play Snake and submit your score to Sai's guestbook leaderboard." />
+  <meta name="twitter:image" content="https://saiworks.nncs.in/og-image.png" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;1,300;1,400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
@@ -190,11 +202,10 @@
     /* RESPONSIVE */
     @media (max-width: 700px) {
       .play-wrap { flex-direction: column; align-items: center; padding: 2rem 1rem 5rem; }
-      .game-meta, #game-canvas, .game-overlay, .game-canvas-wrap, .game-controls { width: 320px; }
-      .game-canvas-wrap { width: 320px; height: 320px; }
-      #game-canvas { width: 320px; height: 320px; }
-      .game-overlay { width: 320px; height: 320px; }
-      .lb-col { width: 320px; }
+      .game-col { width: 100%; align-items: center; }
+      .game-meta, .game-controls, .lb-col { width: min(320px, 100%); }
+      .game-canvas-wrap { width: min(320px, 100%); height: auto; aspect-ratio: 1; }
+      #game-canvas, .game-overlay { width: 100%; height: 100%; }
     }
   </style>
 </head>
@@ -202,15 +213,15 @@
 
   <div class="statusbar">
     <span class="status-dot"></span>
-    <span>online &nbsp;·&nbsp; bengaluru, india &nbsp;·&nbsp; v2.2.0</span>
+    <span>online &nbsp;·&nbsp; bengaluru, india<span class="site-version"></span></span>
   </div>
 
   <nav>
     <a href="index.html" class="nav-name" style="text-decoration:none;color:inherit;">sai.</a>
     <div class="nav-links">
-      <a href="index.html" class="nav-link">~/</a>
-      <a href="index.html" class="nav-link">modules</a>
-      <a href="play.html" class="nav-link active">play</a>
+      <a href="index.html#index" class="nav-link">~/</a>
+      <a href="index.html#modules" class="nav-link">modules</a>
+      <a href="play.html" class="nav-link active" aria-current="page">play</a>
     </div>
   </nav>
 
@@ -247,7 +258,7 @@
         </div>
       </div>
 
-      <p class="game-controls">arrow keys / wasd &nbsp;·&nbsp; mobile: swipe</p>
+      <p class="game-controls">arrow keys / wasd &nbsp;·&nbsp; space to pause &nbsp;·&nbsp; mobile: swipe</p>
     </div>
 
     <!-- LEADERBOARD -->
@@ -360,8 +371,51 @@
     const COLOR_FOOD   = '#d4894a';
     const COLOR_FOOD2  = '#c47b3a';
 
-    let snake, dir, nextDir, food, currentScore, gameLoop, speed, frameCount, alive;
+    let snake, dir, nextDir, food, currentScore, gameLoop, speed, frameCount, alive, paused = false;
     let sessionHi = 0;
+    const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    function targetSpeed(score) {
+      const level = Math.floor(score / 50) + 1;
+      if (reducedMotionQuery.matches) return Math.max(180, 260 - (level - 1) * 15);
+      return Math.max(60, 150 - (level - 1) * 15);
+    }
+
+    function startLoop() {
+      clearInterval(gameLoop);
+      if (alive && !paused) {
+        gameLoop = setInterval(tick, speed);
+      }
+    }
+
+    function togglePause(force) {
+      if (!alive) return;
+      paused = force !== undefined ? force : !paused;
+      if (paused) {
+        clearInterval(gameLoop);
+      } else {
+        speed = targetSpeed(currentScore);
+        startLoop();
+      }
+      updateLevelDisplay();
+      draw();
+    }
+
+    function updateLevelDisplay() {
+      const level = Math.floor((currentScore || 0) / 50) + 1;
+      document.getElementById('level-display').textContent = paused ? `paused (spd ${level})` : `speed: ${level}`;
+    }
+
+    reducedMotionQuery.addEventListener('change', () => {
+      if (!alive) return;
+      if (reducedMotionQuery.matches && !paused) {
+        togglePause(true);
+      } else {
+        speed = targetSpeed(currentScore);
+        startLoop();
+        draw();
+      }
+    });
 
     function startGame() {
       document.getElementById('overlay-start').style.display    = 'none';
@@ -374,15 +428,17 @@
       dir          = { x: 1, y: 0 };
       nextDir      = { x: 1, y: 0 };
       currentScore = 0;
-      speed        = 150;
+      paused       = false;
+      speed        = targetSpeed(0);
       frameCount   = 0;
       alive        = true;
 
       placeFood();
       updateUI();
+      updateLevelDisplay();
 
-      clearInterval(gameLoop);
-      gameLoop = setInterval(tick, speed);
+      startLoop();
+      draw();
     }
 
     function placeFood() {
@@ -397,7 +453,7 @@
     }
 
     function tick() {
-      if (!alive) return;
+      if (!alive || paused) return;
 
       dir = { ...nextDir };
       const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
@@ -423,14 +479,12 @@
     }
 
     function bumpSpeed() {
-      const level = Math.floor(currentScore / 50) + 1;
-      const newSpeed = Math.max(60, 150 - (level - 1) * 15);
+      const newSpeed = targetSpeed(currentScore);
       if (newSpeed !== speed) {
         speed = newSpeed;
-        clearInterval(gameLoop);
-        gameLoop = setInterval(tick, speed);
+        startLoop();
       }
-      document.getElementById('level-display').textContent = `speed: ${level}`;
+      updateLevelDisplay();
     }
 
     function updateUI() {
@@ -440,6 +494,7 @@
 
     function endGame() {
       alive = false;
+      paused = false;
       clearInterval(gameLoop);
       draw(); // final frame
       document.getElementById('final-score').textContent = currentScore;
@@ -462,9 +517,13 @@
         ctx.beginPath(); ctx.moveTo(0, y * GRID); ctx.lineTo(canvas.width, y * GRID); ctx.stroke();
       }
 
-      // Food (pulsing)
-      const pulse = 0.5 + 0.5 * Math.sin(Date.now() / 200);
-      ctx.fillStyle = pulse > 0.5 ? COLOR_FOOD : COLOR_FOOD2;
+      // Food (steady under reduced motion or paused, pulsing otherwise)
+      if (reducedMotionQuery.matches || paused) {
+        ctx.fillStyle = COLOR_FOOD;
+      } else {
+        const pulse = 0.5 + 0.5 * Math.sin(Date.now() / 200);
+        ctx.fillStyle = pulse > 0.5 ? COLOR_FOOD : COLOR_FOOD2;
+      }
       ctx.fillRect(food.x * GRID + 3, food.y * GRID + 3, GRID - 6, GRID - 6);
 
       // Snake body
@@ -484,10 +543,26 @@
       if (dir.x === -1) { ctx.fillRect(snake[0].x*GRID+4,  snake[0].y*GRID+4,  3, 3); ctx.fillRect(snake[0].x*GRID+4,  snake[0].y*GRID+13, 3, 3); }
       if (dir.y === -1) { ctx.fillRect(snake[0].x*GRID+4,  snake[0].y*GRID+4,  3, 3); ctx.fillRect(snake[0].x*GRID+13, snake[0].y*GRID+4,  3, 3); }
       if (dir.y === 1)  { ctx.fillRect(snake[0].x*GRID+4,  snake[0].y*GRID+13, 3, 3); ctx.fillRect(snake[0].x*GRID+13, snake[0].y*GRID+13, 3, 3); }
+
+      if (paused) {
+        ctx.fillStyle = 'rgba(17, 16, 9, 0.72)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = COLOR_HEAD;
+        ctx.font = '14px "IBM Plex Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('paused · space to resume', canvas.width / 2, canvas.height / 2);
+      }
     }
 
     /* ─── CONTROLS ──────────────────────────────────────────────────── */
     document.addEventListener('keydown', e => {
+      const active = document.activeElement;
+      const inField = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA');
+      if (!inField && alive && (e.key === ' ' || e.key === 'p' || e.key === 'P')) {
+        e.preventDefault();
+        togglePause();
+        return;
+      }
       const map = {
         ArrowUp: { x: 0, y: -1 }, w: { x: 0, y: -1 }, W: { x: 0, y: -1 },
         ArrowDown: { x: 0, y: 1 }, s: { x: 0, y: 1 }, S: { x: 0, y: 1 },
@@ -495,7 +570,7 @@
         ArrowRight: { x: 1, y: 0 }, d: { x: 1, y: 0 }, D: { x: 1, y: 0 },
       };
       const newDir = map[e.key];
-      if (newDir && !(newDir.x === -dir.x && newDir.y === -dir.y)) {
+      if (alive && !paused && newDir && !(newDir.x === -dir.x && newDir.y === -dir.y)) {
         nextDir = newDir;
         if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) e.preventDefault();
       }

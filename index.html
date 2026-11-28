@@ -2,8 +2,23 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#111009" />
   <title>sai — saishravan nitish nayak</title>
+  <meta name="description" content="Saishravan Nitish Nayak — software engineer in Bengaluru automating the boring stuff, building what's missing, and self-hosting apps on an old Android phone." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="sai." />
+  <meta property="og:title" content="sai — saishravan nitish nayak" />
+  <meta property="og:description" content="Software engineer in Bengaluru automating the boring stuff, building what's missing, and self-hosting apps on an old Android phone." />
+  <meta property="og:url" content="https://saiworks.nncs.in/" />
+  <meta property="og:image" content="https://saiworks.nncs.in/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="sai. — Saishravan Nitish Nayak, software engineer and Android phone server self-hoster" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="sai — saishravan nitish nayak" />
+  <meta name="twitter:description" content="Software engineer in Bengaluru automating the boring stuff, building what's missing, and self-hosting apps on an old Android phone." />
+  <meta name="twitter:image" content="https://saiworks.nncs.in/og-image.png" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;1,300;1,400&display=swap" rel="stylesheet" />
@@ -13,18 +28,18 @@
 
   <div class="statusbar">
     <span class="status-dot"></span>
-    <span>online &nbsp;·&nbsp; bengaluru, india<span id="phone-vitals" class="phone-vitals"></span> &nbsp;·&nbsp; v2.2.0</span>
+    <span>online &nbsp;·&nbsp; bengaluru, india<span id="phone-vitals" class="phone-vitals"></span><span class="site-version"></span></span>
   </div>
 
   <nav>
-    <span class="nav-name" onclick="showSection('index')">sai.</span>
+    <span class="nav-name" role="button" tabindex="0" data-section="index">sai.</span>
     <div class="nav-links">
-      <a href="#" class="nav-link active" data-section="index" onclick="showSection('index')">~/</a>
-      <a href="#" class="nav-link" data-section="changelog" onclick="showSection('changelog')">changelog</a>
-      <a href="#" class="nav-link" data-section="modules" onclick="showSection('modules')">modules</a>
-      <a href="#" class="nav-link" data-section="server" onclick="showSection('server')">server</a>
-      <a href="#" class="nav-link" data-section="log" onclick="showSection('log')">log</a>
-      <a href="#" class="nav-link" data-section="guestbook" onclick="showSection('guestbook')">guestbook.txt</a>
+      <a href="#index" class="nav-link active" data-section="index" aria-current="page">~/</a>
+      <a href="#changelog" class="nav-link" data-section="changelog">changelog</a>
+      <a href="#modules" class="nav-link" data-section="modules">modules</a>
+      <a href="#server" class="nav-link" data-section="server">server</a>
+      <a href="#log" class="nav-link" data-section="log">log</a>
+      <a href="#guestbook" class="nav-link" data-section="guestbook">guestbook.txt</a>
     </div>
   </nav>
 
@@ -357,7 +372,7 @@ laptop ──<span class="a">build</span>──▶ bundle ──<span class="a">
               <button class="overlay-btn-ghost" onclick="gbStartGame()">play again</button>
             </div>
           </div>
-          <p class="snake-controls">arrows / wasd &nbsp;·&nbsp; swipe</p>
+          <p class="snake-controls">arrows / wasd &nbsp;·&nbsp; space to pause &nbsp;·&nbsp; swipe</p>
         </div>
 
         <div class="gb-side">
@@ -461,10 +476,18 @@ laptop ──<span class="a">build</span>──▶ bundle ──<span class="a">
     }
 
     const COLS = 20, ROWS = 20;
+    const gbReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     document.addEventListener('keydown', e => {
+      const active = document.activeElement;
+      const inField = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA');
+      if (!inField && gbAlive && (e.key === ' ' || e.key === 'p' || e.key === 'P')) {
+        e.preventDefault();
+        gbTogglePause();
+        return;
+      }
       const map = {ArrowUp:{x:0,y:-1},w:{x:0,y:-1},W:{x:0,y:-1},ArrowDown:{x:0,y:1},s:{x:0,y:1},S:{x:0,y:1},ArrowLeft:{x:-1,y:0},a:{x:-1,y:0},A:{x:-1,y:0},ArrowRight:{x:1,y:0},d:{x:1,y:0},D:{x:1,y:0}};
       const nd = map[e.key];
-      if (gbAlive && nd && !(nd.x===-gbDir.x && nd.y===-gbDir.y)) {
+      if (gbAlive && !gbPaused && nd && !(nd.x===-gbDir.x && nd.y===-gbDir.y)) {
         gbNextDir = nd;
         if(e.key.startsWith('Arrow')) e.preventDefault();
       }
@@ -481,14 +504,57 @@ laptop ──<span class="a">build</span>──▶ bundle ──<span class="a">
       gbCanvas.width = size; gbCanvas.height = size;
     }
     const gbRO = new ResizeObserver(() => {
-      if (gbCanvas.offsetWidth > 0) { gbSyncCanvas(); if (!gbAlive) gbDrawIdle(); }
+      if (gbCanvas.offsetWidth > 0) { gbSyncCanvas(); if (!gbAlive) gbDrawIdle(); else gbDraw(); }
     });
     gbRO.observe(gbCanvas);
 
     function GBGRID() { return gbCanvas.width / COLS; }
 
-    let gbSnake, gbDir = {x:1,y:0}, gbNextDir = {x:1,y:0}, gbFood, gbScore, gbLoop, gbSpeed, gbAlive = false;
+    let gbSnake, gbDir = {x:1,y:0}, gbNextDir = {x:1,y:0}, gbFood, gbScore, gbLoop, gbSpeed, gbAlive = false, gbPaused = false;
     let gbSessionHi = 0;
+
+    function gbTargetSpeed(score) {
+      const lv = Math.floor(score / 50) + 1;
+      if (gbReducedMotion.matches) return Math.max(180, 260 - (lv - 1) * 15);
+      return Math.max(60, 150 - (lv - 1) * 15);
+    }
+
+    function gbStartLoop() {
+      clearInterval(gbLoop);
+      if (gbAlive && !gbPaused) {
+        gbLoop = setInterval(gbTick, gbSpeed);
+      }
+    }
+
+    function gbTogglePause(force) {
+      if (!gbAlive) return;
+      gbPaused = force !== undefined ? force : !gbPaused;
+      if (gbPaused) {
+        clearInterval(gbLoop);
+      } else {
+        gbSpeed = gbTargetSpeed(gbScore);
+        gbStartLoop();
+      }
+      gbUpdateLevelDisplay();
+      gbDraw();
+    }
+
+    function gbUpdateLevelDisplay() {
+      const lv = Math.floor((gbScore || 0) / 50) + 1;
+      const el = document.getElementById('gb-level-display');
+      if (el) el.textContent = gbPaused ? `paused (spd ${lv})` : `speed: ${lv}`;
+    }
+
+    gbReducedMotion.addEventListener('change', () => {
+      if (!gbAlive) return;
+      if (gbReducedMotion.matches && !gbPaused) {
+        gbTogglePause(true);
+      } else {
+        gbSpeed = gbTargetSpeed(gbScore);
+        gbStartLoop();
+        gbDraw();
+      }
+    });
 
     function gbStartGame() {
       document.getElementById('gb-overlay-start').style.display    = 'none';
@@ -500,10 +566,11 @@ laptop ──<span class="a">build</span>──▶ bundle ──<span class="a">
       gbSyncCanvas();
       gbSnake = [{x:10,y:10},{x:9,y:10},{x:8,y:10}];
       gbDir = gbNextDir = {x:1,y:0};
-      gbScore = 0; gbSpeed = 150; gbAlive = true;
-      gbPlaceFood(); gbUpdateHUD();
-      clearInterval(gbLoop);
-      gbLoop = setInterval(gbTick, gbSpeed);
+      gbScore = 0; gbPaused = false; gbAlive = true;
+      gbSpeed = gbTargetSpeed(0);
+      gbPlaceFood(); gbUpdateHUD(); gbUpdateLevelDisplay();
+      gbStartLoop();
+      gbDraw();
     }
 
     function gbPlaceFood() {
@@ -514,7 +581,7 @@ laptop ──<span class="a">build</span>──▶ bundle ──<span class="a">
     }
 
     function gbTick() {
-      if (!gbAlive) return;
+      if (!gbAlive || gbPaused) return;
       gbDir = {...gbNextDir};
       const h = {x: gbSnake[0].x + gbDir.x, y: gbSnake[0].y + gbDir.y};
       if (h.x<0||h.x>=COLS||h.y<0||h.y>=ROWS||gbSnake.some(s=>s.x===h.x&&s.y===h.y)) { gbEndGame(); return; }
@@ -528,10 +595,9 @@ laptop ──<span class="a">build</span>──▶ bundle ──<span class="a">
     }
 
     function gbBumpSpeed() {
-      const lv = Math.floor(gbScore/50)+1;
-      const ns = Math.max(60, 150-(lv-1)*15);
-      if (ns !== gbSpeed) { gbSpeed=ns; clearInterval(gbLoop); gbLoop=setInterval(gbTick,gbSpeed); }
-      document.getElementById('gb-level-display').textContent = `speed: ${lv}`;
+      const ns = gbTargetSpeed(gbScore);
+      if (ns !== gbSpeed) { gbSpeed = ns; gbStartLoop(); }
+      gbUpdateLevelDisplay();
     }
 
     function gbUpdateHUD() {
@@ -540,7 +606,7 @@ laptop ──<span class="a">build</span>──▶ bundle ──<span class="a">
     }
 
     function gbEndGame() {
-      gbAlive = false; clearInterval(gbLoop); gbDraw();
+      gbAlive = false; gbPaused = false; clearInterval(gbLoop); gbDraw();
       document.getElementById('gb-final-score').textContent        = gbScore;
       document.getElementById('gb-overlay-gameover').style.display = 'flex';
       if (qualifiesForLb(gbScore)) {
@@ -568,9 +634,13 @@ laptop ──<span class="a">build</span>──▶ bundle ──<span class="a">
       for(let x=0;x<=COLS;x++){gbCtx.beginPath();gbCtx.moveTo(x*g,0);gbCtx.lineTo(x*g,gbCanvas.height);gbCtx.stroke();}
       for(let y=0;y<=ROWS;y++){gbCtx.beginPath();gbCtx.moveTo(0,y*g);gbCtx.lineTo(gbCanvas.width,y*g);gbCtx.stroke();}
       if (!gbFood || !gbSnake) return;
-      const p = 0.5+0.5*Math.sin(Date.now()/200);
       const e2 = Math.round(g*0.2), food_s = Math.round(g*0.6);
-      gbCtx.fillStyle = p>0.5?'#d4894a':'#c47b3a';
+      if (gbReducedMotion.matches || gbPaused) {
+        gbCtx.fillStyle = '#d4894a';
+      } else {
+        const p = 0.5+0.5*Math.sin(Date.now()/200);
+        gbCtx.fillStyle = p>0.5?'#d4894a':'#c47b3a';
+      }
       gbCtx.fillRect(gbFood.x*g+e2, gbFood.y*g+e2, food_s, food_s);
       for(let i=gbSnake.length-1;i>=1;i--){
         const t=1-i/gbSnake.length;
@@ -585,6 +655,14 @@ laptop ──<span class="a">build</span>──▶ bundle ──<span class="a">
       if(gbDir.x===-1){gbCtx.fillRect(gbSnake[0].x*g+eo,gbSnake[0].y*g+eo,es,es);gbCtx.fillRect(gbSnake[0].x*g+eo,gbSnake[0].y*g+ei,es,es);}
       if(gbDir.y===-1){gbCtx.fillRect(gbSnake[0].x*g+eo,gbSnake[0].y*g+eo,es,es);gbCtx.fillRect(gbSnake[0].x*g+ei,gbSnake[0].y*g+eo,es,es);}
       if(gbDir.y===1) {gbCtx.fillRect(gbSnake[0].x*g+eo,gbSnake[0].y*g+ei,es,es);gbCtx.fillRect(gbSnake[0].x*g+ei,gbSnake[0].y*g+ei,es,es);}
+      if (gbPaused) {
+        gbCtx.fillStyle = 'rgba(17,16,9,0.72)';
+        gbCtx.fillRect(0, 0, gbCanvas.width, gbCanvas.height);
+        gbCtx.fillStyle = '#ede8dc';
+        gbCtx.font = '14px "IBM Plex Mono", monospace';
+        gbCtx.textAlign = 'center';
+        gbCtx.fillText('paused · space to resume', gbCanvas.width / 2, gbCanvas.height / 2);
+      }
     }
 
     let gbTs = null;
