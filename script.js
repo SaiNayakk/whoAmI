@@ -580,6 +580,17 @@ document.addEventListener('click', e => {
 // ── MODULES (live status) ──
 const STATUS_MODULES = [
   {
+    id: 'sprout',
+    name: 'sprout',
+    url: 'https://sprout-saiworks.nncs.in/',
+    tech: 'posts/sprout.html',
+    displayUrl: 'sprout-saiworks.nncs.in',
+    stack: 'Java 21 · Spring Boot · Angular · Postgres · NATS · Cloudflare Workers',
+    infra: 'two cells: old Android phone + laptop · Cloudflare tunnels',
+    route: ['you', 'cloudflare', 'my phone or laptop'],
+    desc: 'A simulated stock brokerage in 19 services, live as two cells that take over each other’s customers. Measured: 400 users at p95 under 1 s; a whole cell lost and its customers served again in 176–258 s, with 0 of 7,000 orders lost or doubled.',
+  },
+  {
     id: 'eventsnap',
     name: 'tasveerlee',
     url: 'https://eventsnap-saiworks.nncs.in/',
@@ -646,9 +657,19 @@ const STATUS_MODULES = [
     stack: 'React 19 · Vite · hand-written SVG charts · Vitest · PWA',
     infra: 'old Android phone · Cloudflare tunnel',
     route: ['you', 'cloudflare', 'my phone'],
-    desc: 'Home loan planner for India: prepayments, step-up EMIs, rate changes and Section 24(b)/80C tax savings per financial year, all in a shareable link.',
+    desc: 'Home loan planner for India: prepayments, step-up EMIs, rate changes and Section 24(b)/80C tax savings per financial year, all in a shareable link. v2.1 adds "Should I switch lenders?": interest saved net of switching costs and the break-even month.',
+  },
+  {
+    id: 'cardrail',
+    name: 'cardrail',
+    repo: 'https://github.com/SaiNayakk/cardrail',
+    docs: 'https://github.com/SaiNayakk/cardrail/blob/main/docs/testing.md',
+    stack: 'Java 21 · Spring Boot · ISO 8583 over TCP · Angular · Postgres',
+    desc: 'Every party a card payment touches (gateway, acquirer, card network, issuer, and a closed loop) as separate services speaking ISO 8583. CI pre-prod: authorisations at p95 16 ms, zero double captures or refunds, and chaos tests that freeze the issuer and the network mid-payment.',
   },
 ];
+
+const isPinged = m => !m.todo && !m.repo;
 
 const STATUS_HISTORY_SIZE = 30;
 
@@ -681,7 +702,8 @@ function statusRender(states) {
   const grid = document.getElementById('modules-grid');
   if (!grid) return;
 
-  const liveModules = STATUS_MODULES.filter(m => !m.todo);
+  const liveModules = STATUS_MODULES.filter(isPinged);
+  const repoModules = STATUS_MODULES.filter(m => m.repo);
   const todoModules = STATUS_MODULES.filter(m => m.todo);
 
   const renderLive = liveModules.map(mod => {
@@ -735,6 +757,24 @@ function statusRender(states) {
       </div>`;
   }).join('');
 
+  const renderRepo = repoModules.length ? `
+    <div class="status-wip-section">
+      <span class="status-wip-icon" aria-hidden="true">◇</span>
+      <span>code and evidence</span>
+    </div>
+    ${repoModules.map(mod => `
+    <div class="status-card">
+      <div class="status-card-header">
+        <div class="status-name-group">
+          <div class="status-name">${mod.name}</div>
+          <div class="status-url"><a href="${mod.docs}" target="_blank" rel="noopener">tests and results ↗</a> <span class="status-url-sep">·</span> <a href="${mod.repo}" target="_blank" rel="noopener">github ↗</a></div>
+        </div>
+      </div>
+      <div class="status-divider"></div>
+      <div class="status-meta-line status-stack">stack: <span>${mod.stack}</span></div>
+      <div class="status-meta-line status-desc">desc: <span>${mod.desc}</span></div>
+    </div>`).join('')}` : '';
+
   const renderTodo = todoModules.length ? `
     <div class="status-wip-section">
       <span class="status-wip-icon" aria-hidden="true">○</span>
@@ -757,7 +797,7 @@ function statusRender(states) {
       </div>
     </div>`).join('')}` : '';
 
-  grid.innerHTML = renderLive + renderTodo;
+  grid.innerHTML = renderLive + renderRepo + renderTodo;
 }
 
 const _sState = {};
@@ -767,10 +807,10 @@ async function runStatusChecks() {
   const btn = document.getElementById('status-refresh-btn');
   if (btn) btn.disabled = true;
 
-  STATUS_MODULES.filter(m => !m.todo).forEach(m => { _sState[m.id] = { status: 'checking', ms: null }; });
+  STATUS_MODULES.filter(isPinged).forEach(m => { _sState[m.id] = { status: 'checking', ms: null }; });
   statusRender(_sState);
 
-  await Promise.all(STATUS_MODULES.filter(m => !m.todo).map(async mod => {
+  await Promise.all(STATUS_MODULES.filter(isPinged).map(async mod => {
     const res = await statusPingModule(mod);
     statusPushHistory(mod.id, res.up);
     _sState[mod.id] = { status: res.up ? 'up' : 'down', ms: res.ms };
@@ -784,7 +824,7 @@ async function runStatusChecks() {
 }
 
 // render checking state immediately so placeholder never shows
-STATUS_MODULES.filter(m => !m.todo).forEach(m => { _sState[m.id] = { status: 'checking', ms: null }; });
+STATUS_MODULES.filter(isPinged).forEach(m => { _sState[m.id] = { status: 'checking', ms: null }; });
 statusRender(_sState);
 
 // kick off actual pings as soon as DOM is ready

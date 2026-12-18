@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#111009" />
+  <title>Sprout: a brokerage on a phone and a laptop, and how I proved it holds — Sai</title>
+  <meta name="description" content="19 services, two cells, a witness, and the load, chaos and end-to-end tests that say what it can and can't take." />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Sprout: a brokerage on a phone and a laptop, and how I proved it holds — Sai" />
+  <meta property="og:description" content="19 services, two cells, a witness, and the load, chaos and end-to-end tests that say what it can and can't take." />
+  <meta property="og:url" content="https://saiworks.nncs.in/posts/sprout.html" />
+  <meta property="og:image" content="https://saiworks.nncs.in/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Sprout: a brokerage on a phone and a laptop, and how I proved it holds — Sai" />
+  <meta name="twitter:description" content="19 services, two cells, a witness, and the load, chaos and end-to-end tests that say what it can and can't take." />
+  <meta name="twitter:image" content="https://saiworks.nncs.in/og-image.png" />
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;1,300;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../style.css" />
+  <style>
+    .post-container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 4rem 2rem 7rem;
+    }
+    .post-back {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-decoration: none;
+      display: inline-block;
+      margin-bottom: 3rem;
+      transition: color 0.15s;
+    }
+    .post-back:hover { color: var(--accent); }
+
+    .post-meta {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .post-meta-sep { color: var(--border); }
+
+    .post-title {
+      font-size: 1.6rem;
+      font-weight: 400;
+      line-height: 1.45;
+      letter-spacing: -0.025em;
+      margin-bottom: 0.75rem;
+    }
+    .post-subtitle {
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-style: italic;
+      margin-bottom: 3rem;
+      padding-bottom: 2rem;
+      border-bottom: 1px solid var(--border);
+      line-height: 1.6;
+    }
+    .post-body p {
+      font-size: 0.88rem;
+      color: #b8b2a8;
+      line-height: 1.85;
+      margin-bottom: 1.5rem;
+    }
+    .post-body p strong {
+      color: var(--text);
+      font-weight: 500;
+    }
+    .post-body h2 {
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin: 2.5rem 0 1rem;
+    }
+    .post-body blockquote {
+      border-left: 2px solid var(--accent);
+      padding-left: 1.25rem;
+      margin: 2rem 0;
+      font-style: italic;
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.7;
+    }
+    .post-body .code-inline {
+      background: var(--tag-bg);
+      border: 1px solid var(--border);
+      padding: 0.1rem 0.4rem;
+      font-size: 0.8rem;
+      color: var(--accent);
+    }
+    .post-divider {
+      text-align: center;
+      color: var(--border);
+      margin: 2.5rem 0;
+      font-size: 0.8rem;
+      letter-spacing: 0.3em;
+    }
+    .post-footer {
+      margin-top: 4rem;
+      padding-top: 2rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .post-footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .medium-cta {
+      display: inline-block;
+      margin-top: 1.5rem;
+      padding: 0.6rem 1.2rem;
+      border: 1px solid var(--border);
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-decoration: none;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .medium-cta:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .series-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 3rem;
+      padding-top: 2rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.75rem;
+      gap: 1rem;
+    }
+    .series-nav a {
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.15s;
+      max-width: 45%;
+      line-height: 1.5;
+    }
+    .series-nav a:hover { color: var(--accent); }
+    .series-label {
+      font-size: 0.68rem;
+      color: var(--border);
+      display: block;
+      margin-bottom: 0.2rem;
+    }
+    @media (max-width: 600px) {
+      .post-container { padding: 2.5rem 1.4rem 5rem; }
+      .post-title { font-size: 1.25rem; }
+    }
+
+    .post-body pre.srv-diagram { margin: 1.5rem 0 2rem; font-size: 0.74rem; }
+    .post-body ul { margin: 0 0 1.5rem 1.1rem; font-size: 0.88rem; color: #b8b2a8; line-height: 1.85; }
+    .post-body li { margin-bottom: 0.35rem; }
+    .post-body li strong { color: var(--text); font-weight: 500; }
+    .post-body a { color: var(--accent); text-decoration: none; }
+    .post-body a:hover { text-decoration: underline; }
+
+    .post-body table { width: 100%; border-collapse: collapse; margin: 0 0 1.75rem; font-size: 0.8rem; color: #b8b2a8; }
+    .post-body th, .post-body td { text-align: left; padding: 0.45rem 0.6rem 0.45rem 0; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.55; }
+    .post-body th { color: var(--muted); font-weight: 400; font-size: 0.7rem; letter-spacing: 0.05em; text-transform: uppercase; }
+    .post-body td strong { color: var(--text); font-weight: 500; }
+    .post-body .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  </style>
+</head>
+<body>
+
+  <div class="statusbar">
+    <span class="status-dot"></span>
+    <span>online &nbsp;·&nbsp; bengaluru, india<span class="site-version"></span></span>
+  </div>
+
+  <nav>
+    <a href="../index.html" class="nav-name" style="text-decoration:none; color: inherit;">sai.</a>
+    <div class="nav-links">
+      <a href="../index.html#index" class="nav-link">~/</a>
+      <a href="../index.html#modules" class="nav-link">modules</a>
+      <a href="../index.html#log" class="nav-link active" aria-current="page">log</a>
+    </div>
+  </nav>
+
+  <div class="post-container">
+    <a href="../index.html#modules" class="post-back">← back to sai.</a>
+
+    <div class="post-meta">
+      <span>2026-12-18</span>
+      <span class="post-meta-sep">·</span>
+      <span>distributed systems &nbsp;/&nbsp; testing</span>
+      <span class="post-meta-sep">·</span>
+      <span>~8 min read</span>
+    </div>
+
+    <h1 class="post-title">Sprout: a brokerage on a phone and a laptop, and how I proved it holds</h1>
+    <p class="post-subtitle">19 services, two cells, a witness, and the load, chaos and end-to-end tests that say what it can and can't take.</p>
+
+    <div class="post-body">
+
+      <p>
+        <a href="https://sprout-saiworks.nncs.in" target="_blank" rel="noopener">Sprout ↗</a> is a simulated stock brokerage: accounts, deposits, orders, an exchange, clearing, settlement, a depository, statements and reconciliation. It is <strong>19 services</strong> in Java 21 and Spring Boot, an Angular web app, Postgres and NATS. No real money moves, but every part a real brokerage has is there and talks to the others the way it would.
+      </p>
+      <p>
+        It runs live on hardware that costs nothing to host: an old Android phone and my laptop. The interesting part isn't that it runs. It's that every claim about it has a test behind it, and the tests have changed the system more than once.
+      </p>
+
+      <h2>the headline numbers</h2>
+      <div class="table-wrap"><table>
+        <tr><th></th><th>measured</th></tr>
+        <tr><td>Both cells together</td><td><strong>400 users</strong> at once, 167 req/s, p95 under 1 s (267 req/s at most)</td></tr>
+        <tr><td>One cell alone</td><td><strong>300 users</strong> each (phone up to 143 req/s, laptop up to 259)</td></tr>
+        <tr><td>A whole cell lost</td><td>its customers served again in <strong>176 s</strong> (phone) and <strong>258 s</strong> (laptop)</td></tr>
+        <tr><td>Orders placed during failures</td><td><strong>7,000</strong>, with 0 lost and 0 applied twice</td></tr>
+        <tr><td>Handing customers back</td><td>automatic; writes refused for 2–5 s</td></tr>
+        <tr><td>Hosting bill</td><td>₹0</td></tr>
+      </table></div>
+      <p>
+        One "user" is a whole simulated customer pausing 2–6 s between actions (home, quotes, orders, a share purchase, a UPI payment), about 0.42 requests a second each. A step passes only if p95 stays under 1 s and under 1% of requests fail.
+      </p>
+
+      <h2>two cells and a witness</h2>
+<pre class="srv-diagram"><span class="t">region A · phone (termux)</span>        <span class="t">region B · laptop (docker)</span>
+ ├─ web · gateway · identity       ├─ web · gateway · identity
+ ├─ trading · money · street hosts ├─ trading · money · street hosts
+ ├─ postgres A ◀──<span class="a">replication</span>──▶ postgres B
+ └─ cellwatch A ◀──<span class="a">lan + beats</span>──▶ cellwatch B
+                     │
+          <span class="t">witness</span> <span class="m">cloudflare worker · status page · alerts</span></pre>
+      <p>
+        Each cell is a whole Sprout and owns its own customers. Each keeps a replicated copy of the other cell's database. A small program on each cell, <span class="code-inline">cellwatch</span>, watches the other; if one cell is lost, the other takes over its customers and hands them back when it returns. Neither cell can decide that alone: a Cloudflare Worker acts as the witness, a third party that must grant a takeover. If the witness itself is unreachable, the cells fall back to their own rules, so it's never a single point of failure.
+      </p>
+
+      <h2>how it's proven</h2>
+      <ul>
+        <li><strong>Pre-prod on every pull request.</strong> A disposable environment is created, the full end-to-end suite, performance tests and reconciliation run against it, the evidence is published, and the environment is destroyed. Every run's evidence is on the <a href="https://sainayakk.github.io/sprout-platform/reliability/runs/" target="_blank" rel="noopener">docs site ↗</a>.</li>
+        <li><strong>64 end-to-end cases</strong> that talk only through the gateway, as a real client would: sign-up and two-factor, sign-in protection, attacks at the edge, market data, money, trading, records, goals and the public sandbox.</li>
+        <li><strong>Performance tests with hypotheses.</strong> Each states its thresholds up front and a crossed threshold fails the release.</li>
+        <li><strong>17 chaos and reconciliation experiments</strong> in pre-prod, and a <strong>10-scenario resilience suite</strong> on the live cells.</li>
+        <li><strong>Unit tests for the decisions that matter most:</strong> the witness's 89 s / 90 s grant boundary and cellwatch's takeover logic, with real incidents from the live cells written down as cases.</li>
+      </ul>
+
+      <h2>performance: what the tests found</h2>
+      <p>
+        <strong>Sign-in (PERF-01).</strong> 10 sign-ins a second must hold p95 under 500 ms and p99 under 1 s. The test originally ran at 20 a second, and its tail came and went between runs. CPU samples showed why: bcrypt is slow on purpose, and at 20 a second the edge host used 4 to 4.5 cores. That was the machine's capacity, so the gate was measuring the laptop's mood. It now runs at half capacity with a strict bar, and capacity is recorded rather than gated.
+      </p>
+      <p>
+        <strong>Cold starts (PERF-02).</strong> The same load on a freshly started JVM failed: p99 1,913 ms, against 297 ms one minute later. The memory-saving JIT flags the phone needs make warm-up slower. Warm-up and steady state are now measured and gated separately, so neither hides the other.
+      </p>
+      <p>
+        <strong>Price streams (PERF-03).</strong> 200 clients each streaming 5 symbols must get every price change within 250 ms at p95. The first trial reported a median latency of <strong>−122 ms</strong>: the client's clock and the Docker VM's differed by more than the latency being measured. The load generator now runs inside the Docker network on the same clock (p50 7 ms, p95 50 ms, p99 86 ms in that trial).
+      </p>
+      <p>
+        <strong>Orders (PERF-04).</strong> 20 funded customers buy at 5 orders a second, and afterwards every customer must hold exactly the shares their filled orders bought. The first trial never reached the orders: funding 20 customers at once failed, because same-name customers raced for the same UPI address. That was a real bug in the bank service, fixed with a test that opens 20 same-name accounts at once.
+      </p>
+
+      <h2>chaos: hypotheses that were wrong</h2>
+      <p>
+        <strong>The database goes away (CHAOS-01).</strong> The claim was that sign-in would answer <span class="code-inline">503</span> with <span class="code-inline">Retry-After</span> in under 3 s. The first run disproved it: the gateway returned <span class="code-inline">504</span> after 5 s, because identity's connection pool waited its default 30 s for a connection. Fixing that surfaced a second cause: under some timings the lost connection arrived as a failed rollback, which the error handler didn't recognise and answered with a <span class="code-inline">500</span>. With a 2 s pool timeout and a handler that walks the whole cause chain, sign-in now answers <span class="code-inline">503</span> in about 2 s and recovers without a restart. Every pre-prod run repeats the experiment.
+      </p>
+      <p>
+        <strong>Ten hours of split brain.</strong> On the live cells, the phone's tunnel dropped, the laptop began taking it over, and the phone came back nine seconds later, before the laptop had finished promoting its copy of the database. Seeing no takeover yet, the phone unfenced, and both cells served the same customers for about ten hours. cellwatch now has two rules: any cell that sees its peer holding its customers fences itself at once, and a fenced cell must stay healthy for 210 s before unfencing. A chaos test, CHAOS-17, reproduces that exact window. The phone stayed fenced, and 517 of 566 order attempts were acknowledged, with none lost or doubled.
+      </p>
+      <p>
+        Every live incident is written up on the <a href="https://sainayakk.github.io/sprout-platform/incidents/" target="_blank" rel="noopener">incidents page ↗</a>, with what happened, why, and what changed.
+      </p>
+
+      <h2>the resilience suite</h2>
+      <p>
+        Each scenario starts with both cells healthy and replicating, breaks something while customers keep ordering, waits for the cells to repair themselves, and passes only if every acknowledged order exists exactly once. On 2026-10-28 all 10 passed:
+      </p>
+      <ul>
+        <li>a whole cell stopped (each of the two), and one host of a cell stopped while its front door stays up</li>
+        <li>the cells can't see each other through Cloudflare, or at all, with and without the witness</li>
+        <li>both cells offline for 3 minutes (nobody takes anybody over)</li>
+        <li>a takeover that can't start (rolled back), replication switched off silently (back on within 90 s)</li>
+        <li>the cell holding the other's customers dies too, and every laptop container restarting at once</li>
+      </ul>
+
+      <h2>what isn't measured yet</h2>
+      <ul>
+        <li><strong>One cell lost at full load.</strong> The capacity the survivor can promise while running both cells' customers is still pending, so the honest number to plan with is about 200 users per cell.</li>
+        <li><strong>A one-hour soak</strong> (memory must stay flat) and <strong>authenticated reads at 100 a second</strong> are planned, not run.</li>
+        <li>All load is generated (k6 and a small Java load generator), not real customers, and through the public address Cloudflare adds 120–170 ms at p50.</li>
+      </ul>
+
+      <div class="post-divider">— — —</div>
+
+      <p>
+        Everything above links back to its evidence. Start with the <a href="https://sainayakk.github.io/sprout-platform/walkthrough/" target="_blank" rel="noopener">ten-minute walkthrough ↗</a>, then <a href="https://sainayakk.github.io/sprout-platform/reliability/capacity/" target="_blank" rel="noopener">capacity ↗</a>, <a href="https://sainayakk.github.io/sprout-platform/reliability/resilience/" target="_blank" rel="noopener">resilience ↗</a>, <a href="https://sainayakk.github.io/sprout-platform/testing/performance/" target="_blank" rel="noopener">performance ↗</a>, <a href="https://sainayakk.github.io/sprout-platform/testing/chaos/" target="_blank" rel="noopener">chaos ↗</a> and <a href="https://sainayakk.github.io/sprout-platform/testing/e2e/" target="_blank" rel="noopener">end-to-end ↗</a> tests. The code is on <a href="https://github.com/SaiNayakk/sprout-platform" target="_blank" rel="noopener">github ↗</a>, and the cells' live state is on the <a href="https://sprout-saiworks.nncs.in/status" target="_blank" rel="noopener">status page ↗</a>.
+      </p>
+
+    </div>
+
+    <div class="series-nav">
+      <a href="backseat.html" class="prev">
+        <span class="series-label">← previous</span>
+        Backseat: how an old phone runs my apps
+      </a>
+      <span></span>
+    </div>
+
+    <div class="post-footer">
+      <p>Written by Sai &nbsp;·&nbsp; <a href="mailto:sai31nayak@gmail.com">sai31nayak@gmail.com</a> &nbsp;·&nbsp; <a href="https://github.com/SaiNayakk" target="_blank" rel="noopener">github ↗</a></p>
+    </div>
+  </div>
+
+  <script src="../script.js"></script>
+</body>
+</html>
